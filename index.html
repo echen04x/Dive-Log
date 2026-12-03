@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dive Log</title>
+<style>
+:root{--bg:#dff4fb;--card:#fff;--ink:#0b2a3d;--mut:#48687a;--pri:#0a7fb5;--on:#fff;--acc:#ff7a59;--ok:#1b8f4e;--bad:#b83a25;--line:#b7d9ea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#06202e;--card:#0d3347;--ink:#e6f6ff;--mut:#9cc3d6;--pri:#4cc0ee;--on:#04202e;--acc:#ff9477;--ok:#52d28a;--bad:#ff9a85;--line:#1f5570}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#06202e;--card:#0d3347;--ink:#e6f6ff;--mut:#9cc3d6;--pri:#4cc0ee;--on:#04202e;--acc:#ff9477;--ok:#52d28a;--bad:#ff9a85;--line:#1f5570}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:18px/1.45 "Trebuchet MS","Segoe UI",Verdana,sans-serif}
+#app{max-width:680px;margin:0 auto;padding:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border-radius:14px;padding:8px 14px;margin-bottom:12px}
+header b{font-size:20px}
+.card{background:var(--card);border-radius:18px;padding:18px 18px 20px}
+h1,h2{margin:0 0 8px}
+p{margin:8px 0}
+small,.mut{color:var(--mut)}
+button{font:inherit;cursor:pointer;min-height:48px;border-radius:12px;border:2px solid var(--pri);padding:8px 14px;color:var(--ink);background:transparent}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn{background:var(--pri);color:var(--on);font-weight:700;margin-top:10px}
+.btn2{margin:4px 6px 4px 0}
+.opt{display:block;width:100%;text-align:left;margin:8px 0}
+.opt:not(:disabled):hover{background:var(--line)}
+.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+.zone{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px}
+.zone span{font-size:40px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.bar{height:16px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--pri);transition:width .4s}
+.big{font-size:84px;line-height:1.1;text-align:center;margin:6px 0}
+.clue{background:var(--line);border-radius:10px;padding:8px 12px;margin:6px 0}
+.msg{border-left:6px solid var(--acc);padding:6px 12px;margin:10px 0;font-weight:700}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:2px solid var(--line);padding:10px 0}
+.jg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}
+.jc{border:2px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.jc .big{font-size:52px}
+.lock .big{filter:brightness(0);opacity:.3}
+.link{border:0;min-height:36px;text-decoration:underline;color:var(--mut);font-size:16px}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><b>🤿 Dive Log</b><span id="funds"></span></header>
+<main id="view"></main>
+</div>
+<script>
+const Z={reef:{n:"Sunlit Reef",e:"🪸",c:"bright, warm, and crowded",g:"linear-gradient(#9be8f8,#2aa9d6)"},
+kelp:{n:"Kelp Forest",e:"🌿",c:"cool, green, and tangled",g:"linear-gradient(#a2e0bd,#1d7a5a)"},
+deep:{n:"Deep Sea",e:"🌑",c:"dark, cold, with very little food",g:"linear-gradient(#26358a,#050a24)"}};
+const RN=["Common","Uncommon","Rare"],RF=[10,20,40];
+const C=[
+{n:"Clownfish",e:"🐠",z:"reef",r:0,k:["It lives right inside an anemone.","It is orange with white stripes.","Anemone tentacles sting most other fish."],a:"Slimy coating protects it from stings",w:["Thick fur keeps it warm","Glowing lure attracts food"]},
+{n:"Parrotfish",e:"🐟",z:"reef",r:0,k:["It eats the green algae growing on coral.","Its mouth is hard like a bird’s beak.","Its leftovers become white sand."],a:"Beak-like teeth scrape algae off coral",w:["Ear-like fins flap to swim","Huge stretchy mouth for big meals"]},
+{n:"Green sea turtle",e:"🐢",z:"reef",r:1,k:["It travels very long distances.","It has wide, flat limbs.","It eats seagrass in warm, shallow water."],a:"Flat flippers for long-distance swimming",w:["Many arms with tiny tube feet","Leaf-shaped body parts"]},
+{n:"Mantis shrimp",e:"🦐",z:"reef",r:2,k:["It smashes hard snail shells.","Its claws strike super fast.","It lives in a burrow in the reef."],a:"Fast club-like claws crack hard shells",w:["Skin changes color to hide","Slimy coating protects it from stings"]},
+{n:"Sea otter",e:"🦦",z:"kelp",r:0,k:["It floats at the cold water surface.","It has no thick fat layer like a seal.","It spends hours grooming its coat."],a:"Very thick fur traps air to keep it warm",w:["Glowing lure attracts food","Beak-like teeth scrape algae"]},
+{n:"Sunflower sea star",e:"⭐",z:"kelp",r:0,k:["It has many arms.","It crawls slowly over rocks.","Tiny feet cover its underside."],a:"Many arms with tube feet for crawling and gripping",w:["Fast club-like claws","Flat flippers for swimming"]},
+{n:"Giant Pacific octopus",e:"🐙",z:"kelp",r:1,k:["Its body is soft with no bones.","It squeezes into tiny cracks.","Its skin turns the color of the rock."],a:"Color-changing skin and a soft body help it hide",w:["Very thick fur","Glowing lure attracts food"]},
+{n:"Leafy sea dragon",e:"🐉",z:"kelp",r:2,k:["It looks just like floating seaweed.","It has leaf-shaped parts on its body.","It drifts slowly in the kelp."],a:"Leaf-shaped body parts blend in with seaweed",w:["Beak-like teeth scrape algae","Huge stretchy mouth for big meals"]},
+{n:"Anglerfish",e:"🐡",z:"deep",r:1,k:["Something glows above its mouth.","No sunlight reaches where it lives.","Prey swim toward the light."],a:"Glowing lure attracts prey in the dark",w:["Flat flippers for swimming","Slimy coating protects it from stings"]},
+{n:"Gulper eel",e:"🐍",z:"deep",r:1,k:["Its mouth is bigger than its body.","Meals are rare in the deep sea.","Its stomach can stretch."],a:"Huge stretchy mouth for big, rare meals",w:["Leaf-shaped body parts","Fast club-like claws"]},
+{n:"Vampire squid",e:"🦑",z:"deep",r:1,k:["A cloak-like web joins its arms.","It makes tiny flashes of light.","It floats in cold, dark water."],a:"Light-producing organs and a cloak-like web for defense",w:["Very thick fur","Beak-like teeth scrape algae"]},
+{n:"Dumbo octopus",e:"🪼",z:"deep",r:2,k:["It has ear-like fins on its head.","It flaps its fins to glide.","It lives deeper than most animals."],a:"Ear-like fins flap to swim gently in deep water",w:["Many arms with tiny tube feet","Slimy coating protects it from stings"]}
+];
+const U=[["tank","🫧 Bigger tank","+20 oxygen on every dive",50,3],["cam","📷 Better camera","One clue shows for free",40,1],["kelp","🌿 Kelp Forest pass","Unlock the Kelp Forest",60,1],["sub","🚤 Mini-sub","Unlock the Deep Sea",120,1]];
+const $=s=>document.querySelector(s);
+let S={funds:0,tank:0,cam:0,kelp:0,sub:0,found:[]},D=null;
+try{const t=localStorage.getItem("divelog");if(t)S=Object.assign(S,JSON.parse(t))}catch(e){}
+const save=()=>{try{localStorage.setItem("divelog",JSON.stringify(S))}catch(e){}};
+const sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+function show(h,g){$("#view").innerHTML=h;document.body.style.background=g||"";$("#funds").textContent="💰 "+S.funds;window.scrollTo(0,0)}
+
+function title(){show(`<div class="card"><h1>Dive Log</h1><p>You are a marine biologist. Dive into the ocean, meet sea creatures, and work out how their bodies help them survive where they live.</p><button class="btn" onclick="deck()">Start diving</button><br><button class="link" onclick="reset()">Erase my progress</button></div>`)}
+function reset(){if(confirm("Erase all progress and start over?")){S={funds:0,tank:0,cam:0,kelp:0,sub:0,found:[]};save();title()}}
+
+function deck(){
+const zs=Object.keys(Z).map(k=>{const L=(k=="kelp"&&!S.kelp)||(k=="deep"&&!S.sub);const n=C.filter(c=>c.z==k&&S.found.includes(C.indexOf(c))).length;
+return `<button class="zone" ${L?"disabled":""} onclick="dive('${k}')"><span>${Z[k].e}</span><b>${Z[k].n}</b><small>${L?"🔒 Buy the pass in the shop":n+" of 4 found"}</small></button>`}).join("");
+show(`<div class="card"><h2>Research boat</h2><p>Choose a place to dive.</p><div class="zones">${zs}</div><button class="btn2" onclick="journal()">📖 Field journal (${S.found.length}/12)</button><button class="btn2" onclick="shop()">🛒 Shop</button></div>`)}
+
+function dive(z){D={z,o:100+20*S.tank,e:0,got:[],c:null};nxt()}
+function pickC(){const p=C.filter(c=>c.z==D.z);if(!S.found.length&&!D.got.length&&D.z=="reef")return C[0];const u=p.filter(c=>!S.found.includes(C.indexOf(c)));return sh(u.length?u:p)[0]}
+function nxt(){if(D.o<10)return end();D.o-=10;const c=pickC();
+D.c={c,i:C.indexOf(c),rev:[S.cam>0,false,false],w:0,dis:[],st:"q",msg:(S.found.length||D.got.length)?"":"Welcome, biologist! Inspect the clues, then choose the adaptation that explains them.",opts:sh([c.a,...c.w])};scene()}
+
+function scene(){
+if(D.o<=0){D.o=0;return end()}
+const x=D.c,c=x.c,g=Z[D.z],mx=100+20*S.tank;
+const clues=x.rev.map((r,i)=>r?`<div class="clue">🔎 ${c.k[i]}</div>`:(x.st=="q"?`<button class="btn2" onclick="insp(${i})">🔎 Inspect clue ${i+1} (−5 💨)</button>`:"")).join("");
+let body="";
+if(x.st=="q")body=`<p><b>Which adaptation helps it live here?</b></p>`+x.opts.map((o,i)=>`<button class="opt" ${x.dis.includes(o)?"disabled":""} onclick="ans(${i})">${o}</button>`).join("");
+else if(x.st=="tag")body=`<p>This ${c.n.toLowerCase()} is rare. Scientists protect rare animals so they don’t disappear.</p><button class="btn" onclick="tag(1)">📸 Photograph, tag, and release (−5 💨, +25 💰)</button><br><button class="btn2" onclick="tag(0)">Swim on without tagging</button>`;
+else body=`<p><b>${c.n}:</b> ${c.a}.</p><button class="btn" onclick="nxt()">Swim on (−10 💨)</button> <button class="btn2" onclick="end()">Return to the boat</button>`;
+show(`<div class="card"><div class="top"><b>${g.e} ${g.n}</b><span>💨 ${D.o}</span></div><div class="bar" role="progressbar" aria-label="Oxygen" aria-valuenow="${D.o}" aria-valuemax="${mx}"><i style="width:${Math.min(100,D.o/mx*100)}%"></i></div>
+<small>The water here is ${g.c}.</small>
+<div class="big" aria-hidden="true">${c.e}</div><p style="text-align:center"><b>A creature appears!</b> <small>${RN[c.r]}</small></p>${clues}${x.msg?`<div class="msg">${x.msg}</div>`:""}${body}</div>`,g.g)}
+
+function insp(i){D.c.rev[i]=true;D.o-=5;D.c.msg="";scene()}
+function ans(i){const x=D.c,o=x.opts[i];
+if(o==x.c.a){const first=x.w==0,f=RF[x.c.r]+(first?5:0);if(!S.found.includes(x.i))S.found.push(x.i);S.funds+=f;D.e+=f;D.got.push(x.c);save();
+x.msg=`Correct! +${f} 💰${first?" (first-try bonus!)":""}`;x.st=x.c.r==2?"tag":"done";
+x.rev=[true,true,true]}
+else{x.w++;x.dis.push(o);D.o-=5;const j=x.rev.indexOf(false);if(j>-1){x.rev[j]=true;x.msg="Not quite. A new clue appeared!"}else x.msg="Not quite. Read the clues again."}
+scene()}
+function tag(y){const x=D.c;if(y){D.o-=5;S.funds+=25;D.e+=25;x.msg="Tagged and released! Conservation bonus: +25 💰"}else x.msg="You swam on. Tagging helps scientists protect rare animals.";x.st="done";save();scene()}
+
+function end(){const n=D.got.length;
+show(`<div class="card"><h2>Dive over!</h2><p>${D.o<=0?"Your oxygen ran out, but you keep everything you found.":"You swam back to the boat."}</p><p>Creatures found: ${n?D.got.map(c=>c.e+" "+c.n).join(", "):"none this time"}</p><p>Funds earned: 💰 ${D.e}</p>${S.found.length==12?"<p><b>🏆 Your field journal is complete. Great science!</b></p>":""}<p class="mut">Think about it: which creature surprised you?</p><button class="btn" onclick="deck()">Back to the boat</button></div>`)}
+
+function journal(){show(`<div class="card"><h2>📖 Field journal</h2><div class="jg">${C.map((c,i)=>{const f=S.found.includes(i);return `<div class="jc ${f?"":"lock"}"><div class="big" aria-hidden="true">${c.e}</div><b>${f?c.n:"???"}</b><br><small>${f?Z[c.z].n+", "+RN[c.r]+".<br>"+c.a:"Not found yet"}</small></div>`}).join("")}</div><button class="btn" onclick="deck()">Back to the boat</button></div>`)}
+
+function shop(){show(`<div class="card"><h2>🛒 Shop</h2><p>Spend your research funds on better gear.</p>${U.map(u=>{const own=S[u[0]]>=u[4];return `<div class="item"><div><b>${u[1]}</b><br><small>${u[2]}</small></div><button ${own||S.funds<u[3]?"disabled":""} onclick="buy('${u[0]}')">${own?"Owned":"💰 "+u[3]}</button></div>`}).join("")}<button class="btn" onclick="deck()">Back to the boat</button></div>`)}
+function buy(k){const u=U.find(u=>u[0]==k);if(S.funds>=u[3]&&S[k]<u[4]){S.funds-=u[3];S[k]++;save();shop()}}
+title();
+</script>
+</body>
+</html>
